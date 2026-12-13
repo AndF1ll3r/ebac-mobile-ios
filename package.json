@@ -1,0 +1,17 @@
+{
+  "name": "ebac-mobile-29",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "test": "node --test checks/*.js",
+    "ios": "node --test e2e/ios.js",
+    "android": "node --test e2e/android.js"
+  },
+  "keywords": [],
+  "author": "",
+  "type": "module",
+  "dependencies": {
+    "webdriverio": "^9.33.1"
+  },
+  "private": true
+}

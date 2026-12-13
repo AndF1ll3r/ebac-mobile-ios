@@ -1,0 +1,6 @@
+node_modules/
+.env*
+*.apk
+*.app/
+*.ipa
+*.log
