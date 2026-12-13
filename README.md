@@ -1,4 +1,4 @@
-# Loja EBAC • Módulo 29
+# Loja EBAC • iOS
 
 Automação de compra com WebdriverIO e Appium. A suíte usa uma sessão por execução. Se uma etapa falhar, as dependentes ficam marcadas como ignoradas.
 
