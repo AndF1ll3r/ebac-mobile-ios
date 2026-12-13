@@ -5,13 +5,16 @@ import { resolve } from 'node:path';
 import { tela } from '../tela.js';
 import { login, escolher, endereco, finalizar } from '../fluxo.js';
 
+import { opcoes, encerrar } from '../ci/browserstack.js';
+
 export function suite(ios) {
   test('Compra na Loja EBAC', async t => {
     const { APP, EMAIL, SENHA, UDID, DEVICE, PRODUTO = 'Ingrid Running Jacket' } = process.env;
-    if (!APP || !existsSync(APP) || !EMAIL || !SENHA)
+    const nuvem = ios && process.env.FARM === 'browserstack';
+    if (!APP || (!nuvem && !existsSync(APP)) || !EMAIL || !SENHA)
       throw Error('Informe APP (caminho local), EMAIL e SENHA da conta de teste.');
     if (!PRODUTO.trim() || PRODUTO.includes('"')) throw Error('Nome de produto inválido.');
-    const driver = await remote({
+    const driver = await remote(nuvem ? opcoes(process.env) : {
       hostname: '127.0.0.1', port: 4723, path: '/', logLevel: 'silent',
       connectionRetryCount: 0,
       capabilities: {
@@ -25,7 +28,8 @@ export function suite(ios) {
           {'appium:settings[disableIdLocatorAutocompletion]': true})
       }
     });
-    t.after(async () => { await driver.deleteSession(); });
+    let aprovado = false;
+    t.after(() => nuvem ? encerrar(driver, aprovado) : driver.deleteSession());
     const ui = tela(driver, ios, PRODUTO);
     const passos = [
       ['Login e retorno à Home', () => login(ui, {email: EMAIL, senha: SENHA})],
@@ -41,5 +45,6 @@ export function suite(ios) {
         ok = true;
       });
     }
+    aprovado = ok;
   });
 }

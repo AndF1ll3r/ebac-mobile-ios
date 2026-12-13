@@ -1,4 +1,17 @@
-# Loja EBAC • iOS
+# Loja EBAC • iOS no BrowserStack
+
+Na branch **ci**, cada push aciona [GitHub Actions](https://github.com/AndF1ll3r/ebac-mobile-ios/actions) para validar o código, conferir o hash SHA-256 do IPA da EBAC, enviá-lo ao App Automate e executar a compra em um iPhone 15 com iOS 17. A suíte usa uma sessão e um pedido de demonstração por execução. A branch main mantém a execução local.
+
+## Configurar e executar
+
+1. Em **Settings → Secrets and variables → Actions**, cadastre os segredos de repositório `BROWSERSTACK_USERNAME` e `BROWSERSTACK_ACCESS_KEY` da conta App Automate, além de `EMAIL` e `SENHA` de uma conta descartável da loja. Use dados fictícios, pois o vídeo mostra a tela. A conta precisa ter carrinho vazio. Opcionalmente configure a variável `PRODUTO` com um nome visível no catálogo.
+2. Faça push em `ci`. Se a primeira execução falhar por falta de segredos, configure-os e use **Actions → Compra iOS no BrowserStack → Re-run all jobs**. O disparo manual via workflow_dispatch depende de o workflow estar na branch padrão.
+3. Confira os quatro passos da compra no log e o resultado da sessão no [App Automate](https://app-automate.browserstack.com/dashboard/v2). O nome da build segue `ci-IDdaExecução-Tentativa`. A sessão consome minutos do plano.
+4. Baixe o MP4 da sessão no painel. Alternativamente baixe o artefato **video-ios** no Actions em até sete dias, extraia o ZIP e execute `gpg --output execucao.mp4 --decrypt execucao.mp4.gpg`. Digite localmente a chave BrowserStack usada naquela execução quando o GPG pedir. Envie apenas o vídeo revisado à EBAC. Nunca compartilhe a chave.
+
+O workflow tenta recuperar o vídeo mesmo após falhas da suíte, desde que exista uma sessão encerrada. Uma gravação de falha não comprova sucesso. `npm test` valida apenas a lógica com simulações.
+
+## Execução local da suíte
 
 Automação de compra com WebdriverIO e Appium. A suíte usa uma sessão por execução. Se uma etapa falhar, as dependentes ficam marcadas como ignoradas.
 
@@ -10,7 +23,7 @@ Automação de compra com WebdriverIO e Appium. A suíte usa uma sessão por exe
 | Checkout | Seleciona Cash on Delivery e exige a confirmação e a ação Go Back Home |
 
 ## Verificação local
-Com Node.js 24 e npm, execute `npm ci` e `npm test`. Os quatro testes simulam a interface para verificar os dois caminhos de endereço, produto incorreto e ausência de confirmação. Todos passaram no Linux. A execução em dispositivo continua pendente.
+Com Node.js 24 e npm, execute `npm ci` e `npm test`. Os testes simulam a interface para verificar os dois caminhos de endereço, produto incorreto e ausência de confirmação. Todos passaram no Linux. A execução em dispositivo continua pendente.
 
 ## Aplicativo
 

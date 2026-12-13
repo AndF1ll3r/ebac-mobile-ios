@@ -4,3 +4,7 @@ node_modules/
 *.app/
 *.ipa
 *.log
+
+sessao.txt
+*.mp4
+*.gpg

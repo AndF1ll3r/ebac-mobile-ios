@@ -1,0 +1,72 @@
+name: Compra iOS no BrowserStack
+on:
+  push:
+    branches: [ci]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: compra-ios
+  cancel-in-progress: false
+jobs:
+  compra:
+    if: github.ref == 'refs/heads/ci'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - name: Verificar configuração
+        env:
+          BROWSERSTACK_USERNAME: ${{ secrets.BROWSERSTACK_USERNAME }}
+          BROWSERSTACK_ACCESS_KEY: ${{ secrets.BROWSERSTACK_ACCESS_KEY }}
+          EMAIL: ${{ secrets.EMAIL }}
+          SENHA: ${{ secrets.SENHA }}
+        run: |
+          faltam=0
+          for nome in BROWSERSTACK_USERNAME BROWSERSTACK_ACCESS_KEY EMAIL SENHA; do
+            if [[ -z "${!nome}" ]]; then echo "::error::Configure $nome"; faltam=1; fi
+          done
+          exit "$faltam"
+      - name: Obter o IPA oficial e conferir SHA-256
+        run: |
+          curl -fsSL --retry 2 https://raw.githubusercontent.com/EBAC-QE/ebac-store-mobile-tests/5c5705adaecfc08b4230b8c7d1cf78b218aa2c69/app/LojaEBAC.ipa -o "$RUNNER_TEMP/LojaEBAC.ipa"
+          echo "47fb864d2082f0167082e704fae74a706615882f903a3442485a4e436001a281  $RUNNER_TEMP/LojaEBAC.ipa" | sha256sum -c -
+      - name: Enviar aplicativo ao App Automate
+        env:
+          BS_USER: ${{ secrets.BROWSERSTACK_USERNAME }}
+          BS_KEY: ${{ secrets.BROWSERSTACK_ACCESS_KEY }}
+        run: |
+          app=$(curl -fsS -u "$BS_USER:$BS_KEY" -F "file=@$RUNNER_TEMP/LojaEBAC.ipa" https://api-cloud.browserstack.com/app-automate/upload | jq -er '.app_url | select(startswith("bs://"))')
+          echo "::add-mask::$app"
+          echo "APP=$app" >> "$GITHUB_ENV"
+      - name: Executar suíte em iPhone
+        env:
+          FARM: browserstack
+          BROWSERSTACK_USERNAME: ${{ secrets.BROWSERSTACK_USERNAME }}
+          BROWSERSTACK_ACCESS_KEY: ${{ secrets.BROWSERSTACK_ACCESS_KEY }}
+          EMAIL: ${{ secrets.EMAIL }}
+          SENHA: ${{ secrets.SENHA }}
+          PRODUTO: ${{ vars.PRODUTO || 'Ingrid Running Jacket' }}
+        run: npm run ios
+      - name: Obter e proteger a gravação da sessão
+        if: always() && hashFiles('sessao.txt') != ''
+        env:
+          BROWSERSTACK_USERNAME: ${{ secrets.BROWSERSTACK_USERNAME }}
+          BROWSERSTACK_ACCESS_KEY: ${{ secrets.BROWSERSTACK_ACCESS_KEY }}
+        run: |
+          node ci/video.js
+          printf '%s' "$BROWSERSTACK_ACCESS_KEY" | gpg --batch --pinentry-mode loopback --passphrase-fd 0 --cipher-algo AES256 --symmetric execucao.mp4
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('execucao.mp4.gpg') != ''
+        with:
+          name: video-ios
+          path: execucao.mp4.gpg
+          retention-days: 7
