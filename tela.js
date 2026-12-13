@@ -1,4 +1,5 @@
 export function tela(driver, ios, produto) {
+  let emailDigitado;
   const campos = {
     cadastro: ['signUp','Sign up','Sign Up'], criar: ['create','Create'],
     primeiroNome: ['firstName','First Name'], sobrenome: ['lastName','Last Name'],
@@ -89,19 +90,26 @@ export function tela(driver, ios, produto) {
     },
     async digitar(chave, valor) {
       if (ios && ['senha','confirmacao'].includes(chave)) {
-        const xml = await driver.getPageSource();
-        const inputs = xml.match(/<XCUIElementType(?:Secure)?TextField\b/g) || [];
-        const seguros = xml.match(/<XCUIElementTypeSecureTextField\b/g) || [];
-        console.log('Campos:', inputs.length, 'protegidos:', seguros.length,
-          'teclado:', await driver.isKeyboardShown(), 'alerta:', xml.includes('<XCUIElementTypeAlert'));
-        // O teclado pode encobrir o campo e fazer isDisplayed devolver false.
-        const encontrados = await driver.$$(seletor(chave));
-        if (encontrados.length) {
-          await encontrados[0].setValue(valor);
-          return;
+        // O teclado sobrepõe os campos. Use a ação Next do próprio app.
+        if (await driver.isKeyboardShown()) {
+          const next = await driver.$('-ios predicate string:type == "XCUIElementTypeButton" AND (name ==[c] "next" OR label ==[c] "next")');
+          if (await next.isExisting()) await next.click();
+          else await driver.keys(['\n']);
         }
+        const indice = chave === 'senha' ? 1 : 2;
+        const campo = await driver.$('(//XCUIElementTypeSecureTextField)[' + indice + ']');
+        if (!(await driver.isKeyboardShown())) await campo.click();
+        await campo.addValue(valor);
+        const preenchido = await campo.getAttribute('value');
+        if (emailDigitado && await emailDigitado.el.getAttribute('value') !== emailDigitado.valor)
+          throw Error('O foco permaneceu no e-mail. Cadastro interrompido.');
+        if (!preenchido || preenchido.length !== valor.length)
+          throw Error('Quantidade de caracteres incorreta em ' + chave);
+        return;
       }
-      await (await ver(chave)).setValue(valor);
+      const el = await ver(chave);
+      await el.setValue(valor);
+      if (ios && chave === 'email') emailDigitado = {el, valor};
       if (ios && ['primeiroNome','sobrenome','telefone','email'].includes(chave)) return;
       if (await driver.isKeyboardShown()) {
         try { await driver.hideKeyboard(); }

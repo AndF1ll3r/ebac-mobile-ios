@@ -31,13 +31,24 @@ test('Usa identificador ou placeholder quando o iOS oculta o tipo seguro', async
   assert.match(consultas[1],/@value="Re-enter Password"/);
 });
 
-test('Preenche campo protegido encoberto pelo teclado no iOS', async () => {
-  let gravado = false;
-  const driver = {getPageSource:async()=>'<XCUIElementTypeSecureTextField/>',
-    isKeyboardShown:async()=>true,
-    $$:async()=>[{isDisplayed:async()=>false,setValue:async()=>{gravado=true;}}]};
-  await tela(driver,true,'').digitar('confirmacao','teste');
-  assert.ok(gravado);
+test('Avança pelo teclado e confere o tamanho do campo protegido', async () => {
+  const eventos = [];
+  const driver = {isKeyboardShown:async()=>true,
+    $:async q=>q.includes('Button') ? {isExisting:async()=>true,click:async()=>eventos.push('next')} :
+    {addValue:async()=>eventos.push('digitou'),getAttribute:async()=>'•••••'}};
+  const ui = tela(driver,true,'');
+  await ui.digitar('confirmacao','teste');
+  assert.deepEqual(eventos,['next','digitou']);
+  await assert.rejects(ui.digitar('senha','incompleta'),/Quantidade/);
+});
+
+test('Bloqueia envio se a senha alterar o endereço de e-mail',async()=>{
+  const email = {isDisplayed:async()=>true,setValue:async()=>{},getAttribute:async()=>'alterado'};
+  const driver = {waitUntil:async f=>f(),$$:async()=>[email],isKeyboardShown:async()=>false,
+    $:async()=>({click:async()=>{},addValue:async()=>{},getAttribute:async()=>'•••••'})};
+  const ui = tela(driver,true,'');
+  await ui.digitar('email','qa@example.org');
+  await assert.rejects(ui.digitar('senha','teste'),/foco permaneceu/);
 });
 
 test('Envia o cadastro uma única vez pelo teclado ativo', async () => {
