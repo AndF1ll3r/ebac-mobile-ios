@@ -76,7 +76,12 @@ export function tela(driver, ios, produto) {
     ver, primeiro: async chaves => (await localizar(chaves)).chave,
     texto: async chave => (await ver(chave)).getText(),
     async tocar(chave) {
-      if (ios && ['criar','login'].includes(chave) && await driver.isKeyboardShown()) {
+      if (ios && chave === 'criar' && await driver.isKeyboardShown()) {
+        // onSubmitEditing de repassword chama a mesma rotina de Create.
+        await driver.keys(['\n']);
+        return;
+      }
+      if (ios && chave === 'login' && await driver.isKeyboardShown()) {
         const titulo = await driver.$('~pageTitle');
         if (await titulo.isExisting()) await titulo.click();
       }

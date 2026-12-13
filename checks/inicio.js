@@ -39,3 +39,10 @@ test('Preenche campo protegido encoberto pelo teclado no iOS', async () => {
   await tela(driver,true,'').digitar('confirmacao','teste');
   assert.ok(gravado);
 });
+
+test('Envia o cadastro uma única vez pelo teclado ativo', async () => {
+  const envios = [];
+  const driver = {isKeyboardShown: async()=>true,keys:async k=>envios.push(k)};
+  await tela(driver,true,'').tocar('criar');
+  assert.deepEqual(envios,[['\n']]);
+});
