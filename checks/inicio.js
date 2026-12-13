@@ -30,3 +30,12 @@ test('Usa identificador ou placeholder quando o iOS oculta o tipo seguro', async
   assert.match(consultas[1],/@name="repassword"/);
   assert.match(consultas[1],/@value="Re-enter Password"/);
 });
+
+test('Preenche campo protegido encoberto pelo teclado no iOS', async () => {
+  let gravado = false;
+  const driver = {getPageSource:async()=>'<XCUIElementTypeSecureTextField/>',
+    isKeyboardShown:async()=>true,
+    $$:async()=>[{isDisplayed:async()=>false,setValue:async()=>{gravado=true;}}]};
+  await tela(driver,true,'').digitar('confirmacao','teste');
+  assert.ok(gravado);
+});

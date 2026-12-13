@@ -75,9 +75,29 @@ export function tela(driver, ios, produto) {
   return {
     ver, primeiro: async chaves => (await localizar(chaves)).chave,
     texto: async chave => (await ver(chave)).getText(),
-    tocar: async chave => (await ver(chave)).click(),
+    async tocar(chave) {
+      if (ios && ['criar','login'].includes(chave) && await driver.isKeyboardShown()) {
+        const titulo = await driver.$('~pageTitle');
+        if (await titulo.isExisting()) await titulo.click();
+      }
+      await (await ver(chave)).click();
+    },
     async digitar(chave, valor) {
+      if (ios && ['senha','confirmacao'].includes(chave)) {
+        const xml = await driver.getPageSource();
+        const inputs = xml.match(/<XCUIElementType(?:Secure)?TextField\b/g) || [];
+        const seguros = xml.match(/<XCUIElementTypeSecureTextField\b/g) || [];
+        console.log('Campos:', inputs.length, 'protegidos:', seguros.length,
+          'teclado:', await driver.isKeyboardShown(), 'alerta:', xml.includes('<XCUIElementTypeAlert'));
+        // O teclado pode encobrir o campo e fazer isDisplayed devolver false.
+        const encontrados = await driver.$$(seletor(chave));
+        if (encontrados.length) {
+          await encontrados[0].setValue(valor);
+          return;
+        }
+      }
       await (await ver(chave)).setValue(valor);
+      if (ios && ['primeiroNome','sobrenome','telefone','email'].includes(chave)) return;
       if (await driver.isKeyboardShown()) {
         try { await driver.hideKeyboard(); }
         catch (e) { if (!ios) throw e; }
