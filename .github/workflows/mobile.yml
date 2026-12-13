@@ -27,11 +27,9 @@ jobs:
         env:
           BROWSERSTACK_USERNAME: ${{ secrets.BROWSERSTACK_USERNAME }}
           BROWSERSTACK_ACCESS_KEY: ${{ secrets.BROWSERSTACK_ACCESS_KEY }}
-          EMAIL: ${{ secrets.EMAIL }}
-          SENHA: ${{ secrets.SENHA }}
         run: |
           faltam=0
-          for nome in BROWSERSTACK_USERNAME BROWSERSTACK_ACCESS_KEY EMAIL SENHA; do
+          for nome in BROWSERSTACK_USERNAME BROWSERSTACK_ACCESS_KEY; do
             if [[ -z "${!nome}" ]]; then echo "::error::Configure $nome"; faltam=1; fi
           done
           exit "$faltam"
@@ -49,11 +47,10 @@ jobs:
           echo "APP=$app" >> "$GITHUB_ENV"
       - name: Executar suíte em iPhone
         env:
+          CADASTRO: '1'
           FARM: browserstack
           BROWSERSTACK_USERNAME: ${{ secrets.BROWSERSTACK_USERNAME }}
           BROWSERSTACK_ACCESS_KEY: ${{ secrets.BROWSERSTACK_ACCESS_KEY }}
-          EMAIL: ${{ secrets.EMAIL }}
-          SENHA: ${{ secrets.SENHA }}
           PRODUTO: ${{ vars.PRODUTO || 'Ingrid Running Jacket' }}
         run: npm run ios
       - name: Obter e proteger a gravação da sessão

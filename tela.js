@@ -1,5 +1,8 @@
 export function tela(driver, ios, produto) {
   const campos = {
+    cadastro: ['signUp','Sign up','Sign Up'], criar: ['create','Create'],
+    primeiroNome: ['firstName','First Name'], sobrenome: ['lastName','Last Name'],
+    telefone: ['phone','Phone Number'], confirmacao: ['repassword','Re-enter Password'],
     perfil: ['tab-Account','tab-profile','Profile'],
     email: ['email','Email'], senha: ['password','Password'],
     login: ['btnLogin','Login'], inicio: ['search-products','Search Products'],
@@ -12,6 +15,9 @@ export function tela(driver, ios, produto) {
   };
   const atributos = ios ? ['name','label','value'] : ['resource-id','text','content-desc','hint'];
   function seletor(chave) {
+    if (ios && ['senha','confirmacao'].includes(chave)) {
+      return '(//XCUIElementTypeSecureTextField)[' + (chave === 'senha' ? 1 : 2) + ']';
+    }
     if (ios && chave === 'inicio') {
       return '-ios predicate string:name ENDSWITH "Search Products" OR label ENDSWITH "Search Products" OR name == "search-products" OR name == "see-all-new"';
     }
@@ -47,10 +53,14 @@ export function tela(driver, ios, produto) {
       // Classifica apenas avisos conhecidos. Nunca imprima XML ou dados da conta.
       const xml = await driver.getPageSource();
       const avisos = [
+        [/do not match/i, 'A confirmação da senha divergiu'],
+        [/please enter (firstName|lastName)/i, 'Nome incompleto'],
+        [/already exists|already registered/i, 'Cadastro já existente'],
         [/enter a valid email|please enter an email/i, 'Verifique o e-mail digitado'],
         [/please enter password/i, 'Senha ausente no formulário'],
         [/unable to login|network error/i, 'Falha de comunicação ou login indisponível'],
         [/invalid credentials|incorrect password|wrong password|user not found|invalid password|incorrect email|invalid email|not registered|does not exist|inválid|incorret|não encontrad/i, 'Conta ou senha recusada pelo aplicativo'],
+        [/repassword|Re-enter Password/i, 'O aplicativo permaneceu no cadastro'],
         [/btnLogin|Login to your account/i, 'O aplicativo permaneceu na tela de login']
       ];
       for (const [padrao, mensagem] of avisos) {
