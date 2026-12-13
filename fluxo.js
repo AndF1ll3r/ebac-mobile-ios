@@ -11,7 +11,8 @@ export async function login(ui, conta) {
 export async function escolher(ui, produto) {
   await ui.tocar('browse');
   await ui.ver('busca');
-  await ui.tocar('produto');
+  if (ui.selecionarCartao) produto = await ui.selecionarCartao();
+  else await ui.tocar('produto');
   await ui.ver('adicionar');
   await ui.ver('nomeDetalhe');
   await ui.tocar('adicionar');

@@ -67,3 +67,15 @@ test('Abre Browse pelo atalho de pesquisa da Home',async()=>{
   await tela(driver,true,'').tocar('browse');
   assert.ok(abriu);
 });
+
+test('Seleciona um cartão disponível, sem clicar no termo da caixa de pesquisa', async()=>{
+  let selecionado;
+  const card = {isDisplayed:async()=>true, getAttribute:async()=>'Camiseta, R$ 39',
+    click:async()=>{selecionado=true;}};
+  const driver = {waitUntil:async f=>assert.ok(await f()),$$:async q=>{
+    assert.equal(q,'~productDetails');
+    return [card];
+  }};
+  assert.equal(await tela(driver,true,'Jaqueta').selecionarCartao(),'Camiseta');
+  assert.ok(selecionado);
+});

@@ -16,6 +16,7 @@ export function tela(driver, ios, produto) {
   };
   const atributos = ios ? ['name','label','value'] : ['resource-id','text','content-desc','hint'];
   function seletor(chave) {
+    if (ios && chave === 'cartao') return '~productDetails';
     if (ios && chave === 'browse') {
       return '-ios predicate string:name ENDSWITH "Search Products" OR label ENDSWITH "Search Products" OR name == "search-products"';
     }
@@ -77,16 +78,27 @@ export function tela(driver, ios, produto) {
     }
   };
   return {
+    selecionarCartao: ios ? async () => {
+      await ver('cartao');
+      const lista = await driver.$$('~productDetails');
+      console.log('Cartões encontrados:', lista.length);
+      let primeiro;
+      for (const card of lista) {
+        if (!await card.isDisplayed()) continue;
+        const label = (await card.getAttribute('label')) || '';
+        const nome = label.split(/\s*,?\s*R\$/)[0].trim();
+        if (!nome || nome.includes('"') || nome === 'productDetails') continue;
+        primeiro ??= {card,nome};
+        if (nome === produto) { primeiro = {card,nome}; break; }
+      }
+      if (!primeiro) throw Error('Cartões sem nome de produto visível');
+      produto = primeiro.nome;
+      await primeiro.card.click();
+      return produto;
+    } : undefined,
     ver, primeiro: async chaves => (await localizar(chaves)).chave,
     texto: async chave => (await ver(chave)).getText(),
     async tocar(chave) {
-      if (ios && chave === 'produto') {
-        const itens = await driver.$$(seletor(chave));
-        if (!itens.length) {
-          await (await ver('busca')).setValue(produto);
-          if (await driver.isKeyboardShown()) await driver.keys(['\n']);
-        }
-      }
       if (ios && chave === 'criar' && await driver.isKeyboardShown()) {
         // onSubmitEditing de repassword chama a mesma rotina de Create.
         await driver.keys(['\n']);

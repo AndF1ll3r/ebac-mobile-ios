@@ -27,7 +27,7 @@ Com Node.js 24 e npm, execute `npm ci` e `npm test`. Os testes simulam a interfa
 
 ## Aplicativo
 
-Use apenas uma conta descartável de treinamento, desconectada, com carrinho vazio. O teste grava endereço quando necessário e envia um pedido na loja de demonstração. Para testar ambos os caminhos, rode com uma conta sem endereço e repita com endereço salvo. O produto padrão é Ingrid Running Jacket. Defina PRODUTO com o nome exato de outro item visível em Browse se o catálogo mudar.
+Use apenas uma conta descartável de treinamento, desconectada, com carrinho vazio. O teste grava endereço quando necessário e envia um pedido na loja de demonstração. Para testar ambos os caminhos, rode com uma conta sem endereço e repita com endereço salvo. No iOS, a suíte prefere Ingrid Running Jacket e usa o primeiro cartão visível com nome se o produto não estiver na lista. Defina PRODUTO com o nome exato de outro item visível em Browse se o catálogo mudar.
 
 Instale Appium 3 com `npm install -g appium@3`. Instale o driver da plataforma e inicie o servidor com `appium --address 127.0.0.1`.
 
