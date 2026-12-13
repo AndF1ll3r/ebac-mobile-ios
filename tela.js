@@ -15,9 +15,6 @@ export function tela(driver, ios, produto) {
   };
   const atributos = ios ? ['name','label','value'] : ['resource-id','text','content-desc','hint'];
   function seletor(chave) {
-    if (ios && ['senha','confirmacao'].includes(chave)) {
-      return '(//XCUIElementTypeSecureTextField)[' + (chave === 'senha' ? 1 : 2) + ']';
-    }
     if (ios && chave === 'inicio') {
       return '-ios predicate string:name ENDSWITH "Search Products" OR label ENDSWITH "Search Products" OR name == "search-products" OR name == "see-all-new"';
     }
@@ -28,7 +25,13 @@ export function tela(driver, ios, produto) {
     if (pos >= 0) return ios
       ? '(//XCUIElementTypeTextField | //XCUIElementTypeTextView)['+(pos+1)+']'
       : '(//android.widget.EditText)['+(pos+1)+']';
-    return '//*[' + campos[chave].flatMap(v => atributos.map(a => '@'+a+'="'+v+'"')).join(' or ') + ']';
+    const porNome = '//*[' + campos[chave].flatMap(v => atributos.map(a => '@'+a+'="'+v+'"')).join(' or ') + ']';
+    if (ios && ['senha','confirmacao'].includes(chave)) {
+      const indice = chave === 'senha' ? 1 : 2;
+      return porNome + ' | (//XCUIElementTypeSecureTextField)[' + indice + ']' +
+        ' | (//XCUIElementTypeTextField | //XCUIElementTypeSecureTextField)[' + (indice + 4) + ']';
+    }
+    return porNome;
   }
   async function localizar(chaves) {
     let encontrado;

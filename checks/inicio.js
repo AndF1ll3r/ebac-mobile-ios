@@ -15,3 +15,18 @@ test('O diagnóstico de login não expõe dados da tela',async()=>{
     getPageSource:async()=>'<Text label="Invalid credentials teste@example.org"/>'};
   await assert.rejects(tela(d,true,'').ver('inicio'),{message:'Conta ou senha recusada pelo aplicativo'});
 });
+
+test('Usa identificador ou placeholder quando o iOS oculta o tipo seguro', async () => {
+  const consultas = [];
+  const driver = {waitUntil: async f => assert.ok(await f()), $$: async xpath => {
+    consultas.push(xpath);
+    return [{isDisplayed: async()=>true}];
+  }};
+  const ui = tela(driver, true, '');
+  await ui.ver('senha');
+  await ui.ver('confirmacao');
+  assert.match(consultas[0],/@name="password"/);
+  assert.match(consultas[0],/@name="Password"/);
+  assert.match(consultas[1],/@name="repassword"/);
+  assert.match(consultas[1],/@value="Re-enter Password"/);
+});
