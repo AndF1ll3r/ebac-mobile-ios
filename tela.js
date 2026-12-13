@@ -12,6 +12,9 @@ export function tela(driver, ios, produto) {
   };
   const atributos = ios ? ['name','label','value'] : ['resource-id','text','content-desc','hint'];
   function seletor(chave) {
+    if (ios && chave === 'inicio') {
+      return '-ios predicate string:name ENDSWITH "Search Products" OR label ENDSWITH "Search Products" OR name == "search-products" OR name == "see-all-new"';
+    }
     if (['produto','nomeDetalhe'].includes(chave)) {
       return '//*[' + atributos.map(a => 'contains(@'+a+','+JSON.stringify(produto)+')').join(' or ') + ']';
     }
@@ -36,7 +39,26 @@ export function tela(driver, ios, produto) {
     }, {timeout: 20000, interval: 400, timeoutMsg: 'Tela esperada: '+chaves.join(' ou ')});
     return encontrado;
   }
-  const ver = async chave => (await localizar([chave])).el;
+  const ver = async chave => {
+    try {
+      return (await localizar([chave])).el;
+    } catch (err) {
+      if (chave !== 'inicio') throw err;
+      // Classifica apenas avisos conhecidos. Nunca imprima XML ou dados da conta.
+      const xml = await driver.getPageSource();
+      const avisos = [
+        [/enter a valid email|please enter an email/i, 'Verifique o e-mail digitado'],
+        [/please enter password/i, 'Senha ausente no formulário'],
+        [/unable to login|network error/i, 'Falha de comunicação ou login indisponível'],
+        [/invalid credentials|incorrect password|wrong password|user not found|invalid password|incorrect email|invalid email|not registered|does not exist|inválid|incorret|não encontrad/i, 'Conta ou senha recusada pelo aplicativo'],
+        [/btnLogin|Login to your account/i, 'O aplicativo permaneceu na tela de login']
+      ];
+      for (const [padrao, mensagem] of avisos) {
+        if (padrao.test(xml)) throw Error(mensagem);
+      }
+      throw err;
+    }
+  };
   return {
     ver, primeiro: async chaves => (await localizar(chaves)).chave,
     texto: async chave => (await ver(chave)).getText(),
