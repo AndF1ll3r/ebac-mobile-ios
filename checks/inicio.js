@@ -57,3 +57,13 @@ test('Envia o cadastro uma única vez pelo teclado ativo', async () => {
   await tela(driver,true,'').tocar('criar');
   assert.deepEqual(envios,[['\n']]);
 });
+
+test('Abre Browse pelo atalho de pesquisa da Home',async()=>{
+  let abriu = false;
+  const driver = {waitUntil:async f=>assert.ok(await f()),$$:async q=>{
+    assert.match(q,/ENDSWITH "Search Products"/);
+    return [{isDisplayed:async()=>true,click:async()=>{abriu=true;}}];
+  }};
+  await tela(driver,true,'').tocar('browse');
+  assert.ok(abriu);
+});

@@ -16,6 +16,9 @@ export function tela(driver, ios, produto) {
   };
   const atributos = ios ? ['name','label','value'] : ['resource-id','text','content-desc','hint'];
   function seletor(chave) {
+    if (ios && chave === 'browse') {
+      return '-ios predicate string:name ENDSWITH "Search Products" OR label ENDSWITH "Search Products" OR name == "search-products"';
+    }
     if (ios && chave === 'inicio') {
       return '-ios predicate string:name ENDSWITH "Search Products" OR label ENDSWITH "Search Products" OR name == "search-products" OR name == "see-all-new"';
     }
@@ -77,6 +80,13 @@ export function tela(driver, ios, produto) {
     ver, primeiro: async chaves => (await localizar(chaves)).chave,
     texto: async chave => (await ver(chave)).getText(),
     async tocar(chave) {
+      if (ios && chave === 'produto') {
+        const itens = await driver.$$(seletor(chave));
+        if (!itens.length) {
+          await (await ver('busca')).setValue(produto);
+          if (await driver.isKeyboardShown()) await driver.keys(['\n']);
+        }
+      }
       if (ios && chave === 'criar' && await driver.isKeyboardShown()) {
         // onSubmitEditing de repassword chama a mesma rotina de Create.
         await driver.keys(['\n']);
