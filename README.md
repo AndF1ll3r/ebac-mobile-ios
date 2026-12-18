@@ -9,8 +9,20 @@ Automação de compra com WebdriverIO e Appium. A suíte usa uma sessão por exe
 | Endereço | Reutiliza o endereço salvo ou cadastra seis campos fictícios e aguarda a opção de pagamento |
 | Checkout | Seleciona Cash on Delivery e exige a confirmação e a ação Go Back Home |
 
+## Resultado no simulador iOS
+
+[Registro do GitHub Actions — job compra](https://github.com/AndF1ll3r/ebac-mobile-ios/actions/runs/50212010835/job/154858596268) · [Código testado](https://github.com/AndF1ll3r/ebac-mobile-ios/tree/31a16ca62c175d46ba603340baa1606c4fa060bb)
+
+**iPhone 16 Pro • iOS 18.6 • 1 etapa com falha e 3 ignoradas.** Expanda “Executar as quatro etapas” para consultar a saída de `npm run ios`. A API confirmou o cadastro fictício. No login, o aplicativo exibiu um aviso e o teste não detectou a tela inicial. As etapas de produto, endereço e checkout foram ignoradas.
+
+Na preparação, a consulta ao catálogo retornou zero produtos. O registro não estabelece relação entre esse resultado e o aviso de login. Continua pendente uma execução com as quatro etapas aprovadas.
+
+## Seletores no iOS
+
+Em [tela.js](tela.js), os controles com identificador usam Accessibility ID, como `~btnLogin`, `~addToCart` e `~completeCheckout`. Os seis campos de endereço sem identificador próprio usam predicados nativos pelo texto de preenchimento. O fluxo iOS não usa XPath.
+
 ## Verificação local
-Com Node.js 24 e npm, execute `npm ci` e `npm test`. Quatro testes simulam a interface para verificar os dois caminhos de endereço, produto incorreto e ausência de confirmação. Um quinto teste confere os seletores iOS com um driver simulado. A execução em dispositivo continua pendente.
+Com Node.js 24 e npm, execute `npm ci` e `npm test`. Quatro testes simulam a interface para verificar os dois caminhos de endereço, produto incorreto e ausência de confirmação. Um quinto teste confere os seletores iOS com um driver simulado. Esses testes locais não executam o aplicativo.
 
 ## Aplicativo
 
@@ -47,6 +59,6 @@ Para a entrega, confira se os quatro subtestes passaram sem falhas nem etapas ig
 
 ## Simulador no GitHub Actions
 
-O fluxo manual cria uma conta fictícia na API da loja a cada execução. Usa dados gerados em memória e dispensa os segredos do GitHub. Em Actions → Compra no simulador iOS, clique em Run workflow na main. A execução envia um pedido de demonstração. O arquivo da EBAC contém um executável x86_64 e o fluxo usa macOS Intel.
+O fluxo manual cria uma conta fictícia na API da loja a cada execução. Usa dados gerados em memória e dispensa os segredos do GitHub. Em Actions → Compra no simulador iOS, clique em Run workflow na main. Se chegar ao checkout, o teste envia um pedido de demonstração. O arquivo da EBAC contém um executável x86_64 e o fluxo usa macOS Intel.
 
 Abra o job compra e expanda “Executar as quatro etapas”. Capture o resultado apenas se os quatro subtestes passarem sem etapas ignoradas. O teste principal aparece na contagem como quinto teste.
