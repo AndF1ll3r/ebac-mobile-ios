@@ -1,0 +1,56 @@
+name: Compra no simulador iOS
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  compra:
+    runs-on: macos-15-intel
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Preparar o aplicativo e o simulador Intel
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 https://raw.githubusercontent.com/EBAC-QE/ebac-store-mobile-tests/5c5705adaecfc08b4230b8c7d1cf78b218aa2c69/app/LojaEBAC-sim.zip -o loja.zip
+          echo '4076d2ebbf96aa476e6e80a60a2cce8c24aa8c879804e86d6e15bc2bbb47516c  loja.zip' | shasum -a 256 -c -
+          ditto -x -k loja.zip .
+          xcrun simctl list devices available -j > devices.json
+          node <<'JS' >> "$GITHUB_ENV"
+          const list = Object.entries(require('./devices.json').devices)
+            .filter(([os]) => os.includes('.iOS-'))
+            .sort(([a],[b]) => b.localeCompare(a,'en',{numeric:true}));
+          const phone = list.flatMap(([,devices]) => devices).find(d => d.name.startsWith('iPhone'));
+          if (!phone) throw Error('Nenhum iPhone disponível');
+          console.log('UDID='+phone.udid);
+          console.log('DEVICE='+phone.name);
+          JS
+          echo "APP=$RUNNER_TEMP/LojaEBAC-sim.app" >> "$GITHUB_ENV"
+      - name: Instalar Appium e XCUITest
+        run: |
+          xcrun simctl bootstatus "$UDID" -b
+          npm ci
+          npm install -g appium@3
+          appium driver install xcuitest@10
+      - name: Executar as quatro etapas
+        env:
+          EMAIL: ${{ secrets.EBAC_EMAIL }}
+          SENHA: ${{ secrets.EBAC_SENHA }}
+        run: |
+          if [[ -z "$EMAIL" || -z "$SENHA" ]]; then
+            echo 'Configure EBAC_EMAIL e EBAC_SENHA em Actions secrets.'
+            exit 1
+          fi
+          env -u EMAIL -u SENHA appium --address 127.0.0.1 > "$RUNNER_TEMP/appium.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" || true' EXIT
+          curl -fsS --retry 20 --retry-connrefused --retry-delay 2 http://127.0.0.1:4723/status >/dev/null
+          echo "Simulador $DEVICE • $(xcrun simctl getenv "$UDID" SIMULATOR_RUNTIME_VERSION)"
+          npm run ios

@@ -8,20 +8,27 @@ import { login, escolher, endereco, finalizar } from '../fluxo.js';
 export function suite(ios) {
   test('Compra na Loja EBAC', async t => {
     const { APP, EMAIL, SENHA, UDID, DEVICE, PRODUTO = 'Ingrid Running Jacket' } = process.env;
-    if (!APP || !existsSync(APP) || !EMAIL || !SENHA)
-      throw Error('Informe APP (caminho local), EMAIL e SENHA da conta de teste.');
+    const cloud = ios && APP?.startsWith('bs://');
+    const { BROWSERSTACK_USERNAME: user, BROWSERSTACK_ACCESS_KEY: key } = process.env;
+    if (cloud && (!user || !key)) throw Error('Configure o usuário e a chave do BrowserStack.');
+    if (!APP || (!cloud && !existsSync(APP)) || !EMAIL || !SENHA)
+      throw Error('Informe APP, EMAIL e SENHA da conta de teste.');
     if (!PRODUTO.trim() || PRODUTO.includes('"')) throw Error('Nome de produto inválido.');
     const driver = await remote({
-      hostname: '127.0.0.1', port: 4723, path: '/', logLevel: 'silent',
+      ...(cloud
+        ? { user, key, hostname: 'hub-cloud.browserstack.com', protocol: 'https', port: 443, path: '/wd/hub' }
+        : { hostname: '127.0.0.1', port: 4723, path: '/' }),
+      logLevel: 'silent',
       connectionRetryCount: 0,
       capabilities: {
         platformName: ios ? 'iOS' : 'Android',
         'appium:automationName': ios ? 'XCUITest' : 'UiAutomator2',
         'appium:deviceName': DEVICE || (ios ? 'iPhone 15' : 'Android'),
-        'appium:app': resolve(APP),
+        'appium:app': cloud ? APP : resolve(APP),
+        ...(cloud ? {'bstack:options': {sessionName: 'Compra EBAC iOS', video: true}} : {}),
         'appium:noReset': false,
-        ...(UDID ? {'appium:udid': UDID} : {}),
-        ...(ios ? {'appium:connectHardwareKeyboard': true} :
+        ...(!cloud && UDID ? {'appium:udid': UDID} : {}),
+        ...(cloud ? {} : ios ? {'appium:connectHardwareKeyboard': true} :
           {'appium:settings[disableIdLocatorAutocompletion]': true})
       }
     });

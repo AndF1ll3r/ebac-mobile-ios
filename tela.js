@@ -10,22 +10,33 @@ export function tela(driver, ios, produto) {
     dinheiro: ['option-1','Cash on Delivery'], checkout: ['completeCheckout','Checkout'],
     sucesso: ['transactionSuccessfulImage','Order Success'], voltar: ['goBackHome','Go Back Home']
   };
-  const atributos = ios ? ['name','label','value'] : ['resource-id','text','content-desc','hint'];
+  const placeholders = {
+    nome: 'Enter your name', celular: 'Enter your mobile number',
+    rua: 'Enter your address', cidade: 'City', estado: 'State', cep: 'ZipCode'
+  };
+  const atributos = ['resource-id','text','content-desc','hint'];
   function seletor(chave) {
+    if (ios) {
+      // O formulário da EBAC não fornece testID para estes seis campos.
+      if (placeholders[chave])
+        return '-ios predicate string:value == '+JSON.stringify(placeholders[chave]);
+      if (chave === 'produto' || chave === 'nomeDetalhe') return '~'+produto;
+      return '~'+campos[chave][0];
+    }
     if (['produto','nomeDetalhe'].includes(chave)) {
       return '//*[' + atributos.map(a => 'contains(@'+a+','+JSON.stringify(produto)+')').join(' or ') + ']';
     }
     const pos = ['nome','celular','rua','cidade','estado','cep'].indexOf(chave);
-    if (pos >= 0) return ios
-      ? '(//XCUIElementTypeTextField | //XCUIElementTypeTextView)['+(pos+1)+']'
-      : '(//android.widget.EditText)['+(pos+1)+']';
+    if (pos >= 0) return '(//android.widget.EditText)['+(pos+1)+']';
     return '//*[' + campos[chave].flatMap(v => atributos.map(a => '@'+a+'="'+v+'"')).join(' or ') + ']';
   }
   async function localizar(chaves) {
     let encontrado;
     await driver.waitUntil(async () => {
       for (const chave of chaves) {
-        for (const el of await driver.$$(seletor(chave))) {
+        const alvo = seletor(chave);
+        const elementos = ios ? [await driver.$(alvo)] : await driver.$$(alvo);
+        for (const el of elementos) {
           if (await el.isDisplayed()) {
             encontrado = {el, chave};
             return true;

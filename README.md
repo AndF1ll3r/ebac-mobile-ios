@@ -10,7 +10,7 @@ Automação de compra com WebdriverIO e Appium. A suíte usa uma sessão por exe
 | Checkout | Seleciona Cash on Delivery e exige a confirmação e a ação Go Back Home |
 
 ## Verificação local
-Com Node.js 24 e npm, execute `npm ci` e `npm test`. Os quatro testes simulam a interface para verificar os dois caminhos de endereço, produto incorreto e ausência de confirmação. Todos passaram no Linux. A execução em dispositivo continua pendente.
+Com Node.js 24 e npm, execute `npm ci` e `npm test`. Quatro testes simulam a interface para verificar os dois caminhos de endereço, produto incorreto e ausência de confirmação. Um quinto teste confere os seletores iOS com um driver simulado. A execução em dispositivo continua pendente.
 
 ## Aplicativo
 
@@ -34,3 +34,19 @@ unset EMAIL SENHA
 ```
 
 Configure DEVICE conforme o simulador instalado e UDID se houver vários dispositivos. A sessão usa a porta 4723. As esperas de tela têm limite de 20 segundos. Confira os seletores em tela.js com Appium Inspector se o aplicativo mudar. Os identificadores foram consultados na versão iOS 5c5705a da EBAC. O fluxo está em fluxo.js e a configuração em e2e/suite.js.
+
+## BrowserStack App Automate
+
+Esta opção permite iniciar o teste pelo Linux. Após npm ci, envie o IPA de teste ao App Automate e copie a referência bs:// retornada. Configure BROWSERSTACK_USERNAME e BROWSERSTACK_ACCESS_KEY como variáveis secretas do ambiente. Defina EMAIL e SENHA da conta de demonstração conforme acima. Execute com um modelo disponível no seu plano.
+
+```bash
+APP='bs://SUBSTITUA' DEVICE='iPhone 15' npm run ios
+```
+
+Para a entrega, confira se os quatro subtestes passaram sem falhas nem etapas ignoradas. Capture o terminal com o comando e o resultado ou obtenha o vídeo da sessão no App Automate. Revise a gravação antes de compartilhar para proteger dados de acesso. A suíte principal também entra na contagem do Node.
+
+## Simulador no GitHub Actions
+
+Em Settings → Secrets and variables → Actions, cadastre EBAC_EMAIL e EBAC_SENHA como segredos do repositório. Use a conta de teste da Loja EBAC. Em Actions → Compra no simulador iOS, clique em Run workflow na main. A execução envia um pedido de demonstração. O arquivo da EBAC contém um executável x86_64 e o fluxo usa macOS Intel.
+
+Abra o job compra e expanda “Executar as quatro etapas”. Capture o resultado apenas se os quatro subtestes passarem sem etapas ignoradas. O teste principal aparece na contagem como quinto teste. Remova os segredos após concluir se não for repetir o exercício.
