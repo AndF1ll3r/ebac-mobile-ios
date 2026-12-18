@@ -1,3 +1,4 @@
+import { contaTeste } from './conta.js';
 import { remote } from 'webdriverio';
 import { test } from 'node:test';
 import { existsSync } from 'node:fs';
@@ -7,12 +8,21 @@ import { login, escolher, endereco, finalizar } from '../fluxo.js';
 
 export function suite(ios) {
   test('Compra na Loja EBAC', async t => {
-    const { APP, EMAIL, SENHA, UDID, DEVICE, PRODUTO = 'Ingrid Running Jacket' } = process.env;
+    const { APP, UDID, DEVICE } = process.env;
+    const nova = process.env.CONTA_FICTICIA === 'true';
+    let { EMAIL, SENHA, PRODUTO } = process.env;
     const cloud = ios && APP?.startsWith('bs://');
     const { BROWSERSTACK_USERNAME: user, BROWSERSTACK_ACCESS_KEY: key } = process.env;
     if (cloud && (!user || !key)) throw Error('Configure o usuário e a chave do BrowserStack.');
-    if (!APP || (!cloud && !existsSync(APP)) || !EMAIL || !SENHA)
+    if (!APP || (!cloud && !existsSync(APP)) || (!nova && (!EMAIL || !SENHA)))
       throw Error('Informe APP, EMAIL e SENHA da conta de teste.');
+    if (nova) {
+      const conta = await contaTeste();
+      EMAIL = conta.email;
+      SENHA = conta.senha;
+      PRODUTO ||= conta.produto;
+    }
+    PRODUTO ||= 'Ingrid Running Jacket';
     if (!PRODUTO.trim() || PRODUTO.includes('"')) throw Error('Nome de produto inválido.');
     const driver = await remote({
       ...(cloud

@@ -47,6 +47,6 @@ Para a entrega, confira se os quatro subtestes passaram sem falhas nem etapas ig
 
 ## Simulador no GitHub Actions
 
-Em Settings → Secrets and variables → Actions, cadastre EMAIL e SENHA como segredos do repositório. Use a conta de teste da Loja EBAC. Em Actions → Compra no simulador iOS, clique em Run workflow na main. A execução envia um pedido de demonstração. O arquivo da EBAC contém um executável x86_64 e o fluxo usa macOS Intel.
+O fluxo manual cria uma conta fictícia na API da loja a cada execução. Usa dados gerados em memória e dispensa os segredos do GitHub. Em Actions → Compra no simulador iOS, clique em Run workflow na main. A execução envia um pedido de demonstração. O arquivo da EBAC contém um executável x86_64 e o fluxo usa macOS Intel.
 
-Abra o job compra e expanda “Executar as quatro etapas”. Capture o resultado apenas se os quatro subtestes passarem sem etapas ignoradas. O teste principal aparece na contagem como quinto teste. Remova os segredos após concluir se não for repetir o exercício.
+Abra o job compra e expanda “Executar as quatro etapas”. Capture o resultado apenas se os quatro subtestes passarem sem etapas ignoradas. O teste principal aparece na contagem como quinto teste.
