@@ -20,9 +20,11 @@ export function suite(ios) {
         : { hostname: '127.0.0.1', port: 4723, path: '/' }),
       logLevel: 'silent',
       connectionRetryCount: 0,
+      connectionRetryTimeout: 600000,
       capabilities: {
         platformName: ios ? 'iOS' : 'Android',
         'appium:automationName': ios ? 'XCUITest' : 'UiAutomator2',
+        ...(ios && !cloud ? {'appium:wdaLaunchTimeout': 180000, 'appium:showXcodeLog': true} : {}),
         'appium:deviceName': DEVICE || (ios ? 'iPhone 15' : 'Android'),
         'appium:app': cloud ? APP : resolve(APP),
         ...(cloud ? {'bstack:options': {sessionName: 'Compra EBAC iOS', video: true}} : {}),

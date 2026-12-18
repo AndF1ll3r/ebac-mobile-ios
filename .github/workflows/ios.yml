@@ -5,7 +5,7 @@ permissions:
 jobs:
   compra:
     runs-on: macos-15-intel
-    timeout-minutes: 25
+    timeout-minutes: 40
     defaults:
       run:
         shell: bash
@@ -35,17 +35,19 @@ jobs:
           echo "APP=$RUNNER_TEMP/LojaEBAC-sim.app" >> "$GITHUB_ENV"
       - name: Instalar Appium e XCUITest
         run: |
-          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl bootstatus "$UDID" -b &
+          boot=$!
           npm ci
           npm install -g appium@3
           appium driver install xcuitest@10
+          wait "$boot"
       - name: Executar as quatro etapas
         env:
-          EMAIL: ${{ secrets.EBAC_EMAIL }}
-          SENHA: ${{ secrets.EBAC_SENHA }}
+          EMAIL: ${{ secrets.EMAIL }}
+          SENHA: ${{ secrets.SENHA }}
         run: |
           if [[ -z "$EMAIL" || -z "$SENHA" ]]; then
-            echo 'Configure EBAC_EMAIL e EBAC_SENHA em Actions secrets.'
+            echo 'Configure EMAIL e SENHA em Actions secrets.'
             exit 1
           fi
           env -u EMAIL -u SENHA appium --address 127.0.0.1 > "$RUNNER_TEMP/appium.log" 2>&1 &
