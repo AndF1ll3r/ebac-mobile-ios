@@ -27,7 +27,8 @@ jobs:
           const list = Object.entries(require('./devices.json').devices)
             .filter(([os]) => os.includes('.iOS-'))
             .sort(([a],[b]) => b.localeCompare(a,'en',{numeric:true}));
-          const phone = list.flatMap(([,devices]) => devices).find(d => d.name.startsWith('iPhone'));
+          const preferred = list.filter(([os]) => os.includes('.iOS-18-'));
+          const phone = [...preferred, ...list].flatMap(([,devices]) => devices).find(d => d.name.startsWith('iPhone'));
           if (!phone) throw Error('Nenhum iPhone disponível');
           console.log('UDID='+phone.udid);
           console.log('DEVICE='+phone.name);
@@ -53,6 +54,6 @@ jobs:
           env -u EMAIL -u SENHA appium --address 127.0.0.1 > "$RUNNER_TEMP/appium.log" 2>&1 &
           pid=$!
           trap 'kill "$pid" || true' EXIT
-          curl -fsS --retry 20 --retry-connrefused --retry-delay 2 http://127.0.0.1:4723/status >/dev/null
+          curl -fsS --retry 60 --retry-connrefused --retry-delay 2 http://127.0.0.1:4723/status >/dev/null
           echo "Simulador $DEVICE • $(xcrun simctl getenv "$UDID" SIMULATOR_RUNTIME_VERSION)"
           npm run ios
