@@ -33,7 +33,7 @@ DEVICE='iPhone 15' APP='/caminho/LojaEBAC-sim.app' npm run ios
 unset EMAIL SENHA
 ```
 
-Configure DEVICE conforme o simulador instalado e UDID se houver vários dispositivos. A sessão usa a porta 4723. As esperas de tela têm limite de 20 segundos. Confira os seletores em tela.js com Appium Inspector se o aplicativo mudar. Os identificadores foram consultados na versão iOS 5c5705a da EBAC. O fluxo está em fluxo.js e a configuração em e2e/suite.js.
+Configure DEVICE conforme o simulador instalado e UDID se houver vários dispositivos. A sessão usa a porta 4723. As esperas de tela têm limite de 60 segundos no iOS e 20 segundos no Android. Confira os seletores em tela.js com Appium Inspector se o aplicativo mudar. Os identificadores foram consultados na versão iOS 5c5705a da EBAC. O fluxo está em fluxo.js e a configuração em e2e/suite.js.
 
 ## BrowserStack App Automate
 

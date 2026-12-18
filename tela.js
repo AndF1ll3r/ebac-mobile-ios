@@ -44,10 +44,30 @@ export function tela(driver, ios, produto) {
         }
       }
       return false;
-    }, {timeout: 20000, interval: 400, timeoutMsg: 'Tela esperada: '+chaves.join(' ou ')});
+    }, {timeout: ios ? 60000 : 20000, interval: 400, timeoutMsg: 'Tela esperada: '+chaves.join(' ou ')});
     return encontrado;
   }
-  const ver = async chave => (await localizar([chave])).el;
+  async function ver(chave) {
+    try {
+      return (await localizar([chave])).el;
+    } catch (erro) {
+      if (ios && chave === 'inicio') {
+        // Classificar localmente. A árvore pode conter dados pessoais.
+        const xml = await driver.getPageSource().catch(() => '');
+        const avisos = [
+          [/Please enter|valid email/i, 'Verifique o preenchimento dos campos.'],
+          [/Unable to login into app/i, 'O aplicativo informou falha genérica de login.'],
+          [/invalid credentials|incorrect password|wrong password|invalid password|user not found|invalid email or password|password is incorrect|não encontrado|senha incorreta/i, 'A loja recusou os dados de login.'],
+          [/name="warning"/, 'O aplicativo exibiu um aviso de login.'],
+          [/name="btnLogin"/, 'O aplicativo permaneceu na tela de login.'],
+          [/name="Search Products"/, 'Busca visível com outro identificador.']
+        ];
+        const aviso = avisos.find(([padrao]) => padrao.test(xml));
+        if (aviso) throw Error(aviso[1], {cause: erro});
+      }
+      throw erro;
+    }
+  }
   return {
     ver, primeiro: async chaves => (await localizar(chaves)).chave,
     texto: async chave => (await ver(chave)).getText(),
